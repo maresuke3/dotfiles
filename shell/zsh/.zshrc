@@ -264,11 +264,21 @@ fi
 if [ -n "$WSL_DISTRO_NAME" ]; then
     # wsl_binディレクトリを作成
     mkdir -p "$HOME/.wsl_bin"
-    # wezterm -> wezterm.exe のラッパーを動的に作成
+    # Windows の .exe を拡張子なしで呼び出せるラッパーを動的に作成
     if [ ! -f "$HOME/.wsl_bin/wezterm" ]; then
-        echo '#!/bin/sh' > "$HOME/.wsl_bin/wezterm"
-        echo 'wezterm.exe "$@"' >> "$HOME/.wsl_bin/wezterm"
+        printf '#!/bin/sh\nwezterm.exe "$@"\n' > "$HOME/.wsl_bin/wezterm"
         chmod +x "$HOME/.wsl_bin/wezterm"
+    fi
+    if [ ! -f "$HOME/.wsl_bin/conductty" ]; then
+        cat <<'EOF' > "$HOME/.wsl_bin/conductty"
+#!/bin/bash
+set -o pipefail
+case "${1:-}" in
+    ""|--mux) exec conductty.exe "$@" ;;
+esac
+conductty.exe "$@" 2>&1 | cat
+EOF
+        chmod +x "$HOME/.wsl_bin/conductty"
     fi
     # PATHの先頭に追加
     export PATH="$HOME/.wsl_bin:$PATH"
