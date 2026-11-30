@@ -1,4 +1,5 @@
 # plugin manager setting
+typeset -U fpath
 fpath=(~/dotfiles/shell/zsh/completions ~/.zsh $fpath)
 
 ## ───────────────────────────────────────────
@@ -134,6 +135,15 @@ if [[ ! -f ~/.zsh/_bun ]] && command -v bun >/dev/null 2>&1; then
   fi
 fi
 
+# zsh 標準の _git (約 8500 行) を ~/.zsh にコピーして zcompile 対象にし、初回 git 補完のパース負荷を下げる
+() {
+  local sys_git="/usr/share/zsh/$ZSH_VERSION/functions/_git"
+  if [[ -r "$sys_git" && ( ! -f ~/.zsh/_git || "$sys_git" -nt ~/.zsh/_git ) ]]; then
+    cp "$sys_git" ~/.zsh/_git
+    _ZCOMPDUMP_NEEDS_REFRESH=1
+  fi
+}
+
 if (( _ZCOMPDUMP_NEEDS_REFRESH )); then
   rm -f "${ZDOTDIR:-$HOME}/.zcompdump"
 fi
@@ -141,6 +151,15 @@ unset -f _copy_mise_comp _gen_zsh_comp
 unset _ZCOMPDUMP_NEEDS_REFRESH
 
 source ~/.zsh/sheldon.zsh
+
+# ~/.zsh/_* の補完関数を遅延 zcompile して初回補完時のパースを高速化
+zsh-defer -p -c '
+  setopt local_options extended_glob null_glob
+  local f
+  for f in ~/.zsh/_*~*.zwc(N); do
+    [[ -f "$f.zwc" && "$f.zwc" -nt "$f" ]] || zcompile "$f" 2>/dev/null
+  done
+'
 
 # Added by OrbStack: command-line tools and integration
 # This won't be added again if you remove it.
@@ -157,13 +176,192 @@ setopt complete_in_word
 zstyle ':completion:*' menu select=2
 
 # キャッシュの利用による補完の高速化
-zstyle ':completion::complete:*' use-cache true
+zstyle ':completion:*' use-cache on
+zstyle ':completion:*' cache-path "${ZDOTDIR:-$HOME}/.zcompcache"
 
-# 大文字、小文字を区別せず補完する
+# 大文字、小文字を区別せず補完する（区切り文字ベースの補完までにして全走査を回避）
 zstyle ':completion:*' matcher-list \
   'm:{a-zA-Z-_}={A-Za-z_-}' \
-  'r:|[._-]=* r:|=*' \
-  'l:|=* r:|=*'
+  'r:|[._-]=* r:|=*'
+
+# SSH 系補完で不要な OS 全ユーザー（AD 問い合わせリスク含む）を列挙しない
+zstyle ':completion:*:(ssh|scp|sftp):*' users "$USER"
+
+# _ssh_hosts の高速キャッシュ化（標準実装は Include ごとに <<< で一時ファイル I/O が数百回発生するため）
+zmodload -F zsh/stat b:zstat 2>/dev/null || zmodload zsh/stat 2>/dev/null
+_ssh_hosts() {
+  local -a config_hosts _my_accounts
+  local config
+  integer ind ret=1
+
+  # users-hosts が明示設定されている場合のみそれを優先する（未設定時に _hosts へフォールバックして config をスキップするのを防ぐ）
+  if zstyle -a ":completion:${curcontext}:my-accounts" users-hosts _my_accounts; then
+    if [[ "$IPREFIX" == *@ ]]; then
+      _combination -s '[:@]' my-accounts users-hosts "users=${IPREFIX/@}" hosts "$@" && return
+    else
+      _combination -s '[:@]' my-accounts users-hosts \
+        ${opt_args[-l]:+"users=${opt_args[-l]:q}"} hosts "$@" && return
+    fi
+  fi
+
+  if (( ind = ${words[(I)-F]} )); then
+    config=${~words[ind+1]} 2>/dev/null
+  else
+    config="$HOME/.ssh/config"
+  fi
+
+  # -F で別ファイルが指定された場合はその場で軽量パース（キャッシュ汚損を防ぐ）
+  if [[ "$config" != "$HOME/.ssh/config" ]]; then
+    if [[ -r "$config" ]]; then
+      config_hosts=(${(@f)"$(_ssh_parse_config_hosts "$config")"})
+      if (( ${#config_hosts} )); then
+        _wanted hosts expl 'remote host name' \
+          compadd -M 'm:{a-zA-Z}={A-Za-z} r:|.=* r:|=*' "$@" $config_hosts
+      fi
+    fi
+    return
+  fi
+
+  [[ -r "$config" ]] || { _hosts "$@"; return; }
+
+  local cache_file="$HOME/.zsh/ssh-hosts.cache"
+  local cache_valid=0
+  local entry fpath_item expected_mtime actual_mtime
+
+  # 1) メモリキャッシュが有効か mtime で確認
+  if (( ${#_ZSH_SSH_HOSTS_META} > 0 )); then
+    cache_valid=1
+    for entry in "${_ZSH_SSH_HOSTS_META[@]}"; do
+      fpath_item="${entry%|*}"
+      expected_mtime="${entry##*|}"
+      if ! zstat -A actual_mtime +mtime -- "$fpath_item" 2>/dev/null || [[ "$actual_mtime" != "$expected_mtime" ]]; then
+        cache_valid=0
+        break
+      fi
+    done
+  fi
+
+  # 2) メモリキャッシュが無ければディスクキャッシュを確認
+  if (( ! cache_valid )) && [[ -r "$cache_file" ]]; then
+    local -a clines=("${(@f)$(<"$cache_file")}")
+    if [[ "${clines[1]}" == "# ssh-hosts-cache v2" && "${clines[2]}" == \#\ files:* ]]; then
+      local -a meta_tokens=(${=clines[2]#\# files: })
+      if (( ${#meta_tokens} > 0 )); then
+        cache_valid=1
+        for entry in "${meta_tokens[@]}"; do
+          fpath_item="${entry%|*}"
+          expected_mtime="${entry##*|}"
+          if ! zstat -A actual_mtime +mtime -- "$fpath_item" 2>/dev/null || [[ "$actual_mtime" != "$expected_mtime" ]]; then
+            cache_valid=0
+            break
+          fi
+        done
+        if (( cache_valid )); then
+          typeset -ga _ZSH_SSH_HOSTS_META
+          _ZSH_SSH_HOSTS_META=("${meta_tokens[@]}")
+          typeset -ga _ZSH_SSH_HOSTS_CACHE
+          _ZSH_SSH_HOSTS_CACHE=("${(@)clines[3,-1]}")
+        fi
+      fi
+    fi
+  fi
+
+  # 3) キャッシュ無効ならパースしてメモリ＋ディスクへ保存
+  if (( ! cache_valid )); then
+    local -a parsed_files=()
+    local -a parsed_hosts=()
+    _ssh_collect_hosts_and_files "$config"
+    typeset -ga _ZSH_SSH_HOSTS_META
+    _ZSH_SSH_HOSTS_META=()
+    for fpath_item in "${parsed_files[@]}"; do
+      if zstat -A actual_mtime +mtime -- "$fpath_item" 2>/dev/null; then
+        _ZSH_SSH_HOSTS_META+=("${fpath_item}|${actual_mtime}")
+      fi
+    done
+    typeset -ga _ZSH_SSH_HOSTS_CACHE
+    _ZSH_SSH_HOSTS_CACHE=("${(@u)parsed_hosts}")
+    {
+      print -r -- "# ssh-hosts-cache v2"
+      print -r -- "# files: ${(j: :)_ZSH_SSH_HOSTS_META}"
+      (( ${#_ZSH_SSH_HOSTS_CACHE} )) && print -rl -- "${_ZSH_SSH_HOSTS_CACHE[@]}"
+    } >| "${cache_file}.tmp" 2>/dev/null && mv -f "${cache_file}.tmp" "$cache_file" 2>/dev/null
+  fi
+
+  if (( ${#_ZSH_SSH_HOSTS_CACHE} )); then
+    _wanted hosts expl 'remote host name' \
+      compadd -M 'm:{a-zA-Z}={A-Za-z} r:|.=* r:|=*' "$@" "${_ZSH_SSH_HOSTS_CACHE[@]}" && ret=0
+  fi
+  _hosts "$@" && ret=0
+  return ret
+}
+
+_ssh_collect_hosts_and_files() {
+  setopt local_options extended_glob null_glob
+  local -A seen_files=()
+  local -a queue=("$1")
+  local current real_path raw key rest token inc_pat inc_file
+  local -a lines match_args inc_expanded
+
+  while (( ${#queue} > 0 )); do
+    current="${queue[1]}"
+    shift queue
+    [[ -r "$current" ]] || continue
+    real_path="${current:A}"
+    (( ${+seen_files[$real_path]} )) && continue
+    seen_files[$real_path]=1
+    parsed_files+=("$real_path")
+
+    lines=("${(@f)$(<"$current")}")
+    for raw in "${lines[@]}"; do
+      raw="${raw##[[:space:]]#}"
+      [[ -z "$raw" || "$raw" == \#* ]] && continue
+      key="${raw%%[[:space:]=]*}"
+      rest="${raw#"$key"}"
+      rest="${rest##[[:space:]=]#}"
+      [[ -z "$rest" ]] && continue
+
+      if [[ "${(L)key}" == "match" ]]; then
+        match_args=(${(z)rest})
+        while (( ${#match_args} >= 2 )); do
+          if [[ "${(L)match_args[1]}" == (canonical|final|(|original)host) ]]; then
+            key="host"
+            rest="${match_args[2]//,/ }"
+            break
+          fi
+          shift 2 match_args
+        done
+      fi
+
+      case "${(L)key}" in
+        include)
+          for token in ${(z)rest}; do
+            [[ "$token" == \#* ]] && break
+            token="${token/#\~\//$HOME/}"
+            [[ "$token" != /* ]] && token="$HOME/.ssh/$token"
+            inc_expanded=(${~token})
+            for inc_file in "${inc_expanded[@]}"; do
+              [[ -r "$inc_file" ]] && queue+=("$inc_file")
+            done
+          done
+          ;;
+        host)
+          for token in ${(z)rest}; do
+            [[ "$token" == \#* ]] && break
+            [[ "$token" == *[*?!]* ]] && continue
+            parsed_hosts+=("$token")
+          done
+          ;;
+      esac
+    done
+  done
+}
+
+_ssh_parse_config_hosts() {
+  local -a parsed_files=()
+  local -a parsed_hosts=()
+  _ssh_collect_hosts_and_files "$1"
+  (( ${#parsed_hosts} )) && print -rl -- "${(@u)parsed_hosts}"
+}
 
 # 補完候補の説明グループを表示
 zstyle ':completion:*' group-name ''
@@ -303,6 +501,7 @@ zsh-refresh-cache() {
     ~/.zsh/_*
     ~/.zsh/*-init.zsh
     ~/.zsh/fzf.zsh
+    ~/.zsh/ssh-hosts.cache
     ~/.zsh_comp_paths_cache
     "${ZDOTDIR:-$HOME}/.zcompdump"*
   )
