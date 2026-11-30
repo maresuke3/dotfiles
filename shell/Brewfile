@@ -78,6 +78,8 @@ if OS.mac?
   cask "figma"
   cask "ghostty"
   cask "google-japanese-ime"
+  cask "notion"
+  cask "notion-calendar"
   cask "obsidian"
   cask "orbstack"
   cask "raycast"
