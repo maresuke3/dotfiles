@@ -44,6 +44,22 @@ run_default write com.apple.AppleMultitouchTrackpad Clicking -bool true
 # run_default write com.apple.finder ShowPathbar -bool true
 # run_default write com.apple.finder ShowStatusBar -bool true
 
+# Touch ID for sudo (sudo_local survives macOS updates; template exists on Sonoma 14+)
+SUDO_LOCAL=/etc/pam.d/sudo_local
+if grep -q '^auth.*pam_tid\.so' "$SUDO_LOCAL" 2>/dev/null; then
+    echo -e "  \033[1;32m[OK]\033[0m Touch ID for sudo already enabled."
+elif [[ -f "$SUDO_LOCAL" ]]; then
+    # Never clobber a hand-edited sudo_local.
+    echo -e "  \033[1;33m[SKIP]\033[0m $SUDO_LOCAL exists without pam_tid.so; add 'auth sufficient pam_tid.so' manually."
+elif [[ ! -f "$SUDO_LOCAL.template" ]]; then
+    echo -e "  \033[1;33m[SKIP]\033[0m $SUDO_LOCAL.template not found (requires macOS 14+)."
+elif $DRY_RUN; then
+    echo -e "  \033[1;33m[DRY-RUN]\033[0m create $SUDO_LOCAL with pam_tid.so enabled"
+else
+    sed 's/^#\(auth.*pam_tid\.so\)/\1/' "$SUDO_LOCAL.template" | sudo tee "$SUDO_LOCAL" >/dev/null
+    echo -e "  \033[1;32m[OK]\033[0m Enabled Touch ID for sudo ($SUDO_LOCAL)."
+fi
+
 if ! $DRY_RUN; then
     killall Dock 2>/dev/null || true
     echo -e "  \033[1;32m[OK]\033[0m Restarted Dock to apply changes."

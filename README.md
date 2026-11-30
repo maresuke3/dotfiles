@@ -11,7 +11,7 @@
   - `tools`: グローバルCLIツール群を導入。
   - `secrets`: `age` 鍵を用いて暗号化済みのシークレットファイル（`.gitconfig*` など）を復号。
   - `post_install`: `sheldon` プラグイン更新、npm/uv ツール導入、`ai-sync` の実行など事後処理。
-  - `macos`: macOS のシステム設定（Dock・キーボード・トラックパッドの `defaults`）を適用（macOS のみ）。
+  - `macos`: macOS のシステム設定（Dock・キーボード・トラックパッドの `defaults`、sudo の Touch ID 認証）を適用（macOS のみ）。
   - `ai-sync`: `ai/ai-sync.json` に基づき Claude Code / Antigravity (`agy`) / Codex のプラグインと MCP サーバーを同期。
   - `doctor`: シンボリックリンク、`age` 鍵権限、必須ツール、JSON 構文、Zsh 起動時間を診断。
 - **`mise/conf.d/`**: グローバル設定をクリーンに分割管理するためのディレクトリ（`tools.toml`, `settings.toml`, `env.toml`, `symlinks.toml`）。
