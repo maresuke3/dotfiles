@@ -24,3 +24,7 @@ export GOOGLE_OAUTH_CREDENTIALS="$HOME/.config/google-calendar-mcp/gcp-oauth.key
 
 # Serena MCP: don't send usage info (OS, version, settings) to the developer on every start
 export SERENA_USAGE_REPORTING=false
+
+# Terraform: HashiCorp 署名鍵漏洩（2026-12-05）への対応。init で lockfile を書き換えず、tfenv の自動インストール（checksum 照合なし）を止める
+export TF_CLI_ARGS_init="-lockfile=readonly"
+export TFENV_AUTO_INSTALL=false
