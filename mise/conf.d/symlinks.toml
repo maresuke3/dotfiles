@@ -2,6 +2,7 @@
 "~/.bashrc" = { source = "~/dotfiles/shell/bash/.bashrc" }
 "~/.claude/hooks/ask-unless-auto.sh" = { source = "~/dotfiles/ai/claude/hooks/ask-unless-auto.sh" }
 "~/.claude/settings.json" = { source = "~/dotfiles/ai/claude/settings.json" }
+"~/.claude/skills/ai-peer-review" = { source = "~/dotfiles/config/conductty/skills/ai-peer-review" }
 "~/.claude/skills/herdr-loop" = { source = "~/dotfiles/config/herdr/skills/herdr-loop" }
 "~/.claude/skills/hunk-review" = { source = "~/dotfiles/config/hunk/skills/hunk-review" }
 "~/.config/git/ignore" = { source = "~/dotfiles/git/.gitignore_global" }
@@ -14,6 +15,7 @@
 "~/.config/yazi" = { source = "~/dotfiles/config/yazi" }
 "~/.config/zsh-abbr" = { source = "~/dotfiles/config/zsh-abbr" }
 "~/.gemini/antigravity-cli/settings.json" = { source = "~/dotfiles/ai/gemini/settings.json" }
+"~/.gemini/config/skills/ai-peer-review" = { source = "~/dotfiles/config/conductty/skills/ai-peer-review" }
 "~/.gemini/config/skills/herdr-loop" = { source = "~/dotfiles/config/herdr/skills/herdr-loop" }
 "~/.gemini/config/skills/hunk-review" = { source = "~/dotfiles/config/hunk/skills/hunk-review" }
 "~/.gitignore_global" = { source = "~/dotfiles/git/.gitignore_global" }
