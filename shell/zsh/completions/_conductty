@@ -35,6 +35,8 @@ _conductty() {
     'space:Space operations (list)'
     'agents:List detected AI agents and statuses'
     'agent:Agent operations (list)'
+    'agent-report:Report AI agent status for a pane'
+    'integration:Install or uninstall AI agent hooks'
     'capture:Print visible text of a pane'
     'send:Send keys/command to a pane'
     'broadcast:Broadcast keys/command to all panes'
@@ -99,6 +101,22 @@ _conductty() {
     kill-space)
       if (( CURRENT == 3 )); then
         _conductty_spaces
+      fi
+      ;;
+    agent-report)
+      _arguments \
+        '--pane[Target pane ID]:pane id:_conductty_panes' \
+        '--status[Agent status]:status:(run ask wait done clear)' \
+        '--summary[Short status summary]:summary:' \
+        '--agent[Agent kind hint]:agent:(claude codex antigravity gemini opencode aider copilot)'
+      ;;
+    integration)
+      if (( CURRENT == 3 )); then
+        _values 'action' \
+          'install[Install hooks for an AI agent]' \
+          'uninstall[Uninstall hooks for an AI agent]'
+      elif (( CURRENT == 4 )); then
+        _values 'target' 'claude[Claude Code hooks]'
       fi
       ;;
     theme)
