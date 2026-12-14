@@ -265,6 +265,47 @@
           }
         ]
       }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"$CONDUCTTY_PANE_ID\" ] && conductty agent-report --status run --agent claude >/dev/null 2>&1 || true"
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"$CONDUCTTY_PANE_ID\" ] && conductty agent-report --status ask --agent claude >/dev/null 2>&1 || true"
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"$CONDUCTTY_PANE_ID\" ] && conductty agent-report --status ask --agent claude >/dev/null 2>&1 || true"
+          }
+        ],
+        "matcher": "permission_prompt|elicitation_dialog"
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"$CONDUCTTY_PANE_ID\" ] && conductty agent-report --status done --agent claude >/dev/null 2>&1 || true"
+          }
+        ]
+      }
     ]
   },
   "enabledPlugins": {
