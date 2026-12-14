@@ -1,0 +1,106 @@
+# conductty 設定ファイル
+# 配置優先順位:
+#   1. ~/.config/conductty/config.conductty
+#   2. ~/.config/config.conductty
+#   3. ~/.conductty/config.conductty
+#   4. ~/.config.conductty
+#   5. デフォルト設定 (組み込み)
+
+include = ["plugins/*.toml"]
+
+[features]
+multiplexer_mode = true
+bell_sound = true
+# 左Drawerの表示モード: "always" (常時表示) / "collapsed" (折りたたみ) / "hidden" (非表示)
+left_drawer_mode = "collapsed"
+left_drawer_toggle_button = true
+right_drawer = true
+right_drawer_default_open = false
+right_drawer_toggle_button = true
+right_drawer_split = 3
+right_drawer_panes = ["github", "calendar", "obsidian-tasks"]
+right_drawer_ratios = [0.35, 0.25, 0.4]
+embedded_browser = true
+kitty_graphics = true
+copy_on_select = true
+desktop_notifications = true
+bell = true
+agent_desktop_notifications = true
+command_notify_after_secs = 5
+titlebar_tabs = true
+titlebar_status_badges = true
+tab_agent_badges = true
+floating_terminal_position = "right"
+quick_terminal_position = "bottom"
+
+[appearance]
+font_families = ["Cica", "FiraCode Nerd Font", "Fira Code"]
+font_size = 18.0
+font_thicken = true
+adjust_cell_height = 2.0
+# プリセット: "TokyoNight Moon" / "TokyoNight" / "Solarized Dark"
+theme = "Dopagaki"
+background_opacity = 0.7
+window_padding_x = 10.0
+window_padding_y = 10.0
+window_padding_balance = true
+
+
+# テーマ色を個別に上書きしたい場合のみ指定
+# [theme]
+# background = "#222436"
+# foreground = "#c8d3f5"
+# accent = "#7aa2f7"
+
+[keybinds]
+prefix = "ctrl+b"
+new_tab = "ctrl+t"
+next_tab = "ctrl+tab, prefix+n"
+prev_tab = "ctrl+shift+tab, prefix+p"
+new_workspace = "prefix+w"
+split_right = "prefix+v"
+split_down = "prefix+-"
+toggle_zoom = "prefix+z"
+pane_mode = "prefix+h"
+pane_move_mode = "ctrl+shift+h"
+pane_resize_mode = "prefix+r"
+goto_left = "performable:ctrl+h"
+goto_down = "performable:ctrl+j"
+goto_up = "performable:ctrl+k"
+goto_right = "performable:ctrl+l"
+toggle_left_drawer = "prefix+b"
+toggle_right_drawer = "ctrl+shift+g"
+drawer_next = "j, down"
+drawer_prev = "k, up"
+drawer_next_pane = "ctrl+j, shift+j"
+drawer_prev_pane = "ctrl+k, shift+k"
+drawer_toggle_zoom = "z"
+drawer_preview = "enter, b"
+drawer_open = "ctrl+enter, cmd+enter, o"
+drawer_send_to_pane = "s"
+drawer_refresh = "r"
+drawer_close = "esc, q, c"
+go_to = "prefix+g"
+go_to_next = "j, down, ctrl+j, ctrl+n"
+go_to_prev = "k, up, ctrl+k, ctrl+p"
+go_to_select = "enter"
+go_to_close = "esc, q"
+go_to_filter = "/"
+command_palette = "cmd+shift+p"
+copy = "ctrl+shift+c"
+paste = "ctrl+v"
+reload_config = "ctrl+shift+r"
+keybind_hints = "prefix+?"
+floating_terminal = "ctrl+ctrl"
+quick_terminal = "ctrl+alt+space"
+
+[shell]
+windows_default_prog = ["wsl.exe", "--cd", "~"]
+
+[window]
+save_state = "always"
+split_preserve_zoom = "navigation"
+macos_option_as_alt = "left"
+
+[os.macos.appearance]
+background_opacity = 0.6
